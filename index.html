@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workflow Report Viewer</title>
+    <style>
+      :root {
+        --bg: #f6f4ee;
+        --panel: #fffdf8;
+        --panel-strong: #ffffff;
+        --line: #d5d0c5;
+        --text: #1f2a37;
+        --muted: #5b6775;
+        --accent: #1f5f8b;
+        --accent-soft: #e8f2fa;
+        --danger: #a63f3f;
+        --danger-soft: #fdecec;
+        --warn: #a56a00;
+        --warn-soft: #fff4db;
+        --good: #286847;
+        --good-soft: #e7f5ec;
+        --shadow: 0 12px 30px rgba(31, 42, 55, 0.08);
+        --radius: 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(31, 95, 139, 0.12), transparent 34%),
+          linear-gradient(180deg, #faf8f1 0%, var(--bg) 100%);
+        color: var(--text);
+      }
+
+      .app {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 28px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: flex-start;
+        margin-bottom: 20px;
+      }
+
+      .topbar h1 {
+        margin: 0 0 8px;
+        font-size: 36px;
+        line-height: 1.05;
+      }
+
+      .topbar p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 760px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .file-button,
+      button,
+      select,
+      input[type="text"] {
+        font: inherit;
+      }
+
+      .file-button,
+      button {
+        border: 1px solid var(--line);
+        background: var(--panel-strong);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 11px 18px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+
+      .file-button {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .file-button input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .status-banner {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        color: var(--muted);
+        box-shadow: var(--shadow);
+      }
+
+      .status-banner.error {
+        background: var(--danger-soft);
+        border-color: #efb8b8;
+        color: var(--danger);
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .summary-card {
+        border: 1px solid var(--line);
+        background: var(--panel-strong);
+        border-radius: var(--radius);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .summary-card strong {
+        font-size: 30px;
+        line-height: 1;
+      }
+
+      .summary-card span {
+        color: var(--muted);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .sidebar,
+      .content {
+        min-width: 0;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar .panel {
+        padding: 18px;
+        position: sticky;
+        top: 18px;
+      }
+
+      .filter-group {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .filter-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      input[type="text"],
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+
+      .result-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+        color: var(--muted);
+      }
+
+      .result-list {
+        display: grid;
+        gap: 14px;
+      }
+
+      .workflow-card {
+        padding: 20px;
+      }
+
+      .workflow-card h2 {
+        margin: 0 0 6px;
+        font-size: 24px;
+      }
+
+      .workflow-card .repo-line {
+        margin: 0 0 12px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+
+      .workflow-card .path {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        background: #f5f2ea;
+        border-radius: 8px;
+        padding: 4px 8px;
+        display: inline-block;
+      }
+
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0 14px;
+      }
+
+      .tag {
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 12px;
+        line-height: 1;
+        border: 1px solid transparent;
+      }
+
+      .tag.reason {
+        background: var(--warn-soft);
+        color: var(--warn);
+        border-color: #edd29a;
+      }
+
+      .tag.scope {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-color: #c5dff2;
+      }
+
+      .tag.good {
+        background: var(--good-soft);
+        color: var(--good);
+        border-color: #bfe4ca;
+      }
+
+      .details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .detail-block {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+
+      .detail-block h3 {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+
+      .detail-block pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--text);
+      }
+
+      .suggestion-list {
+        margin: 8px 0 0;
+        padding-left: 18px;
+      }
+
+      .suggestion-list li {
+        margin-bottom: 6px;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 48px 20px;
+        color: var(--muted);
+      }
+
+      details summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      @media (max-width: 1080px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar .panel {
+          position: static;
+        }
+
+        .topbar {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <h1>Workflow Report Viewer</h1>
+          <p>
+            Load a JSON report and inspect workflows, permissions, risk reasons,
+            and bilingual remediation guidance locally.
+          </p>
+        </div>
+        <div class="actions">
+          <label class="file-button">
+            <input id="fileInput" type="file" accept=".json,application/json" />
+            <span>Open JSON Report</span>
+          </label>
+          <button id="resetFiltersButton" type="button">Reset Filters</button>
+          <button id="exportButton" type="button" disabled>Export Filtered JSON</button>
+        </div>
+      </header>
+
+      <section id="statusBanner" class="status-banner">No file loaded.</section>
+
+      <section id="summaryGrid" class="summary-grid"></section>
+
+      <main class="layout">
+        <aside class="sidebar">
+          <div class="panel" id="filterPanel"></div>
+        </aside>
+        <section class="content">
+          <div id="resultMeta" class="result-meta"></div>
+          <div id="resultList" class="result-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const state = {
+        report: null,
+        workflows: [],
+        filteredWorkflows: [],
+        fileName: "",
+      };
+
+      const filters = {
+        repoKeyword: "",
+        workflowKeyword: "",
+        pathKeyword: "",
+        status: "",
+        declarationScope: "",
+        missingPermissions: "",
+        hasWriteScopes: "",
+        hasUnpinnedActions: "",
+        usesPullRequestTarget: "",
+        reasonKeyword: "",
+        remediationKeyword: "",
+      };
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function prettyJson(value) {
+        return escapeHtml(JSON.stringify(value, null, 2));
+      }
+
+      function buildReasonTags(workflow) {
+        const tags = [];
+        if (workflow.missing_permissions_declared) {
+          tags.push("未显式声明 permissions");
+        }
+        if (workflow.permission_declaration_scope === "workflow-level") {
+          tags.push("仅 workflow 顶层声明权限");
+        }
+        if (workflow.permission_declaration_scope === "job-only") {
+          tags.push("仅 job 级声明权限");
+        }
+        if (workflow.permission_declaration_scope === "mixed") {
+          tags.push("顶层与 job 级同时声明权限");
+        }
+        for (const scope of workflow.write_scopes || []) {
+          tags.push(`存在写权限: ${scope}`);
+        }
+        if ((workflow.third_party_actions_not_pinned || []).length > 0) {
+          tags.push("第三方 Action 未固定 SHA");
+        }
+        if (workflow.uses_pull_request_target) {
+          tags.push("使用 pull_request_target");
+        }
+        return tags;
+      }
+
+      function flattenReport(data) {
+        const workflows = [];
+        for (const repo of data.repositories || []) {
+          for (const workflow of repo.workflows || []) {
+            workflows.push({
+              owner: repo.owner,
+              repo: repo.repo,
+              status: repo.status,
+              repoError: repo.error,
+              ...workflow,
+              has_write_scopes: (workflow.write_scopes || []).length > 0,
+              has_unpinned_actions:
+                (workflow.third_party_actions_not_pinned || []).length > 0,
+              reason_tags: buildReasonTags(workflow),
+            });
+          }
+        }
+        return workflows;
+      }
+
+      function renderStatus(message, isError = false) {
+        const banner = document.getElementById("statusBanner");
+        banner.textContent = message;
+        banner.classList.toggle("error", isError);
+      }
+
+      function renderSummary() {
+        const workflows = state.filteredWorkflows;
+        const cards = [
+          ["filtered-workflows", "Filtered Workflows", workflows.length],
+          [
+            "filtered-repositories",
+            "Filtered Repositories",
+            new Set(workflows.map((item) => `${item.owner}/${item.repo}`)).size,
+          ],
+          [
+            "missing-permissions",
+            "Missing Permissions",
+            workflows.filter((item) => item.missing_permissions_declared).length,
+          ],
+          [
+            "write-scopes",
+            "Write Scopes",
+            workflows.filter((item) => item.has_write_scopes).length,
+          ],
+          [
+            "unpinned-actions",
+            "Unpinned Actions",
+            workflows.filter((item) => item.has_unpinned_actions).length,
+          ],
+          [
+            "pull-request-target",
+            "pull_request_target",
+            workflows.filter((item) => item.uses_pull_request_target).length,
+          ],
+        ];
+        document.getElementById("summaryGrid").innerHTML = cards
+          .map(
+            ([cardKey, label, value]) =>
+              `<button class="summary-card" type="button" data-card="${escapeHtml(
+                cardKey
+              )}"><strong>${value}</strong><span>${escapeHtml(
+                label
+              )}</span></button>`
+          )
+          .join("");
+        bindSummaryCardEvents();
+      }
+
+      function renderFilters() {
+        document.getElementById("filterPanel").innerHTML = `
+          <div class="filter-group">
+            <label for="repoKeyword">Repository</label>
+            <input id="repoKeyword" type="text" value="${escapeHtml(filters.repoKeyword)}" placeholder="e.g. flutter_photo_manager" />
+          </div>
+          <div class="filter-group">
+            <label for="workflowKeyword">Workflow</label>
+            <input id="workflowKeyword" type="text" value="${escapeHtml(filters.workflowKeyword)}" placeholder="e.g. publish" />
+          </div>
+          <div class="filter-group">
+            <label for="pathKeyword">Path</label>
+            <input id="pathKeyword" type="text" value="${escapeHtml(filters.pathKeyword)}" placeholder=".github/workflows/..." />
+          </div>
+          <div class="filter-group">
+            <label for="status">Repository Status</label>
+            <select id="status">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["ok", "ok"],
+                  ["error", "error"],
+                ],
+                filters.status
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="declarationScope">Permission Scope</label>
+            <select id="declarationScope">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["workflow-level", "workflow-level"],
+                  ["job-only", "job-only"],
+                  ["mixed", "mixed"],
+                  ["none", "none"],
+                ],
+                filters.declarationScope
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="missingPermissions">Missing Explicit Permissions</label>
+            <select id="missingPermissions">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["true", "true"],
+                  ["false", "false"],
+                ],
+                filters.missingPermissions
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="hasWriteScopes">Has Write Scopes</label>
+            <select id="hasWriteScopes">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["true", "true"],
+                  ["false", "false"],
+                ],
+                filters.hasWriteScopes
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="hasUnpinnedActions">Has Unpinned Third-Party Actions</label>
+            <select id="hasUnpinnedActions">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["true", "true"],
+                  ["false", "false"],
+                ],
+                filters.hasUnpinnedActions
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="usesPullRequestTarget">Uses pull_request_target</label>
+            <select id="usesPullRequestTarget">
+              ${renderSelectOptions(
+                [
+                  ["", "All"],
+                  ["true", "true"],
+                  ["false", "false"],
+                ],
+                filters.usesPullRequestTarget
+              )}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="reasonKeyword">Reason Keyword</label>
+            <input id="reasonKeyword" type="text" value="${escapeHtml(filters.reasonKeyword)}" placeholder="e.g. issues, id-token, 未显式" />
+          </div>
+          <div class="filter-group">
+            <label for="remediationKeyword">Remediation Keyword</label>
+            <input id="remediationKeyword" type="text" value="${escapeHtml(filters.remediationKeyword)}" placeholder="e.g. SHA, permissions, 下沉" />
+          </div>
+        `;
+
+        bindFilterEvents();
+      }
+
+      function renderSelectOptions(options, selectedValue) {
+        return options
+          .map(
+            ([value, label]) =>
+              `<option value="${escapeHtml(value)}" ${
+                value === selectedValue ? "selected" : ""
+              }>${escapeHtml(label)}</option>`
+          )
+          .join("");
+      }
+
+      function bindFilterEvents() {
+        const mappings = [
+          ["repoKeyword", "repoKeyword"],
+          ["workflowKeyword", "workflowKeyword"],
+          ["pathKeyword", "pathKeyword"],
+          ["status", "status"],
+          ["declarationScope", "declarationScope"],
+          ["missingPermissions", "missingPermissions"],
+          ["hasWriteScopes", "hasWriteScopes"],
+          ["hasUnpinnedActions", "hasUnpinnedActions"],
+          ["usesPullRequestTarget", "usesPullRequestTarget"],
+          ["reasonKeyword", "reasonKeyword"],
+          ["remediationKeyword", "remediationKeyword"],
+        ];
+
+        for (const [elementId, filterKey] of mappings) {
+          const element = document.getElementById(elementId);
+          if (!element) {
+            continue;
+          }
+          element.addEventListener("input", (event) => {
+            filters[filterKey] = event.target.value.trim().toLowerCase();
+            applyFilters();
+          });
+          element.addEventListener("change", (event) => {
+            filters[filterKey] = event.target.value.trim().toLowerCase();
+            applyFilters();
+          });
+        }
+      }
+
+      function bindSummaryCardEvents() {
+        for (const card of document.querySelectorAll("[data-card]")) {
+          card.addEventListener("click", () => {
+            const type = card.getAttribute("data-card");
+            if (!type) {
+              return;
+            }
+            if (type === "missing-permissions") {
+              filters.missingPermissions = "true";
+            } else if (type === "write-scopes") {
+              filters.hasWriteScopes = "true";
+            } else if (type === "unpinned-actions") {
+              filters.hasUnpinnedActions = "true";
+            } else if (type === "pull-request-target") {
+              filters.usesPullRequestTarget = "true";
+            } else {
+              return;
+            }
+            renderFilters();
+            applyFilters();
+          });
+        }
+      }
+
+      function applyFilters() {
+        state.filteredWorkflows = state.workflows.filter((item) => {
+          const reasonText = item.reason_tags.join(" ").toLowerCase();
+          const remediationText = [
+            ...(item.remediation_suggestions_zh || []),
+            ...(item.remediation_suggestions_en || []),
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          return (
+            item.repo.toLowerCase().includes(filters.repoKeyword) &&
+            item.workflow_name.toLowerCase().includes(filters.workflowKeyword) &&
+            item.workflow_path.toLowerCase().includes(filters.pathKeyword) &&
+            (!filters.status || item.status === filters.status) &&
+            (!filters.declarationScope ||
+              item.permission_declaration_scope === filters.declarationScope) &&
+            (!filters.missingPermissions ||
+              String(item.missing_permissions_declared) === filters.missingPermissions) &&
+            (!filters.hasWriteScopes ||
+              String(item.has_write_scopes) === filters.hasWriteScopes) &&
+            (!filters.hasUnpinnedActions ||
+              String(item.has_unpinned_actions) === filters.hasUnpinnedActions) &&
+            (!filters.usesPullRequestTarget ||
+              String(item.uses_pull_request_target) === filters.usesPullRequestTarget) &&
+            reasonText.includes(filters.reasonKeyword) &&
+            remediationText.includes(filters.remediationKeyword)
+          );
+        });
+        renderSummary();
+        renderResults();
+      }
+
+      function renderResults() {
+        document.getElementById("resultMeta").innerHTML = state.report
+          ? `<div>Loaded file: <strong>${escapeHtml(state.fileName)}</strong></div><div>Showing <strong>${state.filteredWorkflows.length}</strong> workflows from <strong>${new Set(
+              state.filteredWorkflows.map((item) => `${item.owner}/${item.repo}`)
+            ).size}</strong> repositories</div>`
+          : "";
+
+        const list = document.getElementById("resultList");
+        if (!state.report) {
+          list.innerHTML =
+            '<div class="panel empty-state">Load a JSON report to start exploring workflow findings.</div>';
+          return;
+        }
+        if (state.filteredWorkflows.length === 0) {
+          list.innerHTML =
+            '<div class="panel empty-state">No workflow matches the current filters.</div>';
+          return;
+        }
+        list.innerHTML = state.filteredWorkflows
+          .map((item) => renderWorkflowCard(item))
+          .join("");
+      }
+
+      function renderWorkflowCard(item) {
+        const reasonTags = item.reason_tags.length
+          ? item.reason_tags
+              .map((tag) => `<span class="tag reason">${escapeHtml(tag)}</span>`)
+              .join("")
+          : '<span class="tag good">No derived risk tags</span>';
+
+        const scopeTag = `<span class="tag scope">${escapeHtml(
+          item.permission_declaration_scope
+        )}</span>`;
+
+        const suggestionsZh = (item.remediation_suggestions_zh || [])
+          .map((text) => `<li>${escapeHtml(text)}</li>`)
+          .join("");
+        const suggestionsEn = (item.remediation_suggestions_en || [])
+          .map((text) => `<li>${escapeHtml(text)}</li>`)
+          .join("");
+
+        return `
+          <article class="workflow-card panel">
+            <h2>${escapeHtml(item.workflow_name)}</h2>
+            <p class="repo-line">${escapeHtml(item.owner)}/${escapeHtml(item.repo)} · ${escapeHtml(
+              item.status
+            )}</p>
+            <div class="path">${escapeHtml(item.workflow_path)}</div>
+            <div class="tag-list">
+              ${scopeTag}
+              ${reasonTags}
+            </div>
+            <div class="details-grid">
+              <section class="detail-block">
+                <h3>Overview</h3>
+                <pre>${prettyJson({
+                  triggers: item.triggers,
+                  jobs_with_explicit_permissions: item.jobs_with_explicit_permissions,
+                  write_scopes: item.write_scopes,
+                  uses_pull_request_target: item.uses_pull_request_target,
+                })}</pre>
+              </section>
+              <section class="detail-block">
+                <h3>Top-Level Permissions</h3>
+                <pre>${prettyJson(item.top_level_permissions)}</pre>
+              </section>
+              <section class="detail-block">
+                <h3>Job Permissions</h3>
+                <pre>${prettyJson(item.job_permissions)}</pre>
+              </section>
+              <section class="detail-block">
+                <h3>Unpinned Third-Party Actions</h3>
+                <pre>${prettyJson(item.third_party_actions_not_pinned)}</pre>
+              </section>
+            </div>
+            <section class="detail-block">
+              <h3>Remediation Suggestions (ZH)</h3>
+              <ul class="suggestion-list">${suggestionsZh || "<li>(none)</li>"}</ul>
+            </section>
+            <section class="detail-block" style="margin-top: 12px;">
+              <details>
+                <summary>Remediation Suggestions (EN)</summary>
+                <ul class="suggestion-list">${suggestionsEn || "<li>(none)</li>"}</ul>
+              </details>
+            </section>
+          </article>
+        `;
+      }
+
+      async function handleFileSelection(event) {
+        const file = event.target.files?.[0];
+        if (!file) {
+          return;
+        }
+        state.fileName = file.name;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!Array.isArray(parsed.repositories)) {
+            throw new Error("Invalid report format: missing repositories array.");
+          }
+          state.report = parsed;
+          state.workflows = flattenReport(parsed);
+          state.filteredWorkflows = [...state.workflows];
+          renderStatus(`Loaded ${file.name}`);
+          renderSummary();
+          renderFilters();
+          renderResults();
+          document.getElementById("exportButton").disabled = false;
+        } catch (error) {
+          state.report = null;
+          state.workflows = [];
+          state.filteredWorkflows = [];
+          renderStatus(`Failed to parse file: ${error.message}`, true);
+          renderSummary();
+          renderResults();
+          document.getElementById("exportButton").disabled = true;
+        }
+      }
+
+      function resetFilters() {
+        Object.assign(filters, {
+          repoKeyword: "",
+          workflowKeyword: "",
+          pathKeyword: "",
+          status: "",
+          declarationScope: "",
+          missingPermissions: "",
+          hasWriteScopes: "",
+          hasUnpinnedActions: "",
+          usesPullRequestTarget: "",
+          reasonKeyword: "",
+          remediationKeyword: "",
+        });
+        state.filteredWorkflows = [...state.workflows];
+        renderFilters();
+        renderSummary();
+        renderResults();
+      }
+
+      function exportFilteredResults() {
+        const payload = {
+          summary: {
+            filtered_workflow_count: state.filteredWorkflows.length,
+            filtered_repo_count: new Set(
+              state.filteredWorkflows.map((item) => `${item.owner}/${item.repo}`)
+            ).size,
+          },
+          filters: { ...filters },
+          workflows: state.filteredWorkflows,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "filtered-workflow-report.json";
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+
+      document
+        .getElementById("fileInput")
+        .addEventListener("change", handleFileSelection);
+      document
+        .getElementById("resetFiltersButton")
+        .addEventListener("click", resetFilters);
+      document
+        .getElementById("exportButton")
+        .addEventListener("click", exportFilteredResults);
+
+      renderSummary();
+      renderFilters();
+      renderResults();
+    </script>
+  </body>
+</html>
