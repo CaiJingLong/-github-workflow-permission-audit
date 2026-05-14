@@ -122,6 +122,54 @@ The JSON report includes per-workflow fields such as:
 - `remediation_suggestions_en`
 - `remediation_suggestions_zh`
 
+## Viewer
+
+Open `viewer.html` in a browser to inspect a generated JSON report locally.
+
+The viewer:
+
+- loads a report file through the browser file picker
+- flattens nested repository data into workflow-level records
+- shows summary cards for key workflow risk counts
+- supports filtering by:
+  - repository name
+  - workflow name
+  - workflow path
+  - permission declaration scope
+  - missing explicit `permissions`
+  - write scopes
+  - unpinned third-party actions
+  - `pull_request_target`
+  - reason keywords
+  - remediation keywords
+- displays bilingual remediation guidance
+- exports the currently filtered workflow subset as a new JSON file
+
+Recommended viewer inputs:
+
+- `output/fluttercandies-top10/workflow-permission-report.json`
+- `output/fluttercandies-all/workflow-permission-report.json`
+
+### Publish To GitHub Pages
+
+This repository includes `deploy_pages.sh` to publish the current `viewer.html` to the `gh-pages` branch:
+
+```bash
+sh deploy_pages.sh
+```
+
+By default it pushes to:
+
+```text
+https://github.com/CaiJingLong/-github-workflow-permission-audit.git
+```
+
+You can override the remote URL:
+
+```bash
+sh deploy_pages.sh https://github.com/<owner>/<repo>.git
+```
+
 ## What The Tool Checks
 
 The current version focuses on static workflow inspection:

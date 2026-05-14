@@ -11,6 +11,7 @@ from audit_workflows import (
     ScanConfig,
     ScanSummary,
     analyze_workflow,
+    build_json_report,
     discover_repositories,
     build_markdown_report,
     build_markdown_report_zh,
@@ -35,6 +36,44 @@ class ProjectScaffoldTest(unittest.TestCase):
         ]
         missing = [str(path) for path in expected if not path.exists()]
         self.assertEqual(missing, [])
+
+
+class ViewerScaffoldTest(unittest.TestCase):
+    def test_viewer_html_exists(self) -> None:
+        self.assertTrue((ROOT / "viewer.html").exists())
+
+
+class ViewerDataContractTest(unittest.TestCase):
+    def test_json_report_contains_fields_required_by_viewer(self) -> None:
+        finding = analyze_workflow(
+            ".github/workflows/demo.yml",
+            """name: Demo
+jobs:
+  label:
+    permissions:
+      issues: write
+    steps:
+      - uses: vendor/action@v1
+""",
+        )
+        summary = ScanSummary(
+            owner_count=1,
+            repo_count=1,
+            repo_success_count=1,
+            repo_error_count=0,
+            workflow_count=1,
+            missing_permissions_count=0,
+            write_permission_workflow_count=1,
+            wait_events=0,
+            wait_seconds=0.0,
+        )
+        payload = build_json_report([RepoScanResult("org", "repo", "ok", [finding])], summary)
+        workflow = payload["repositories"][0]["workflows"][0]
+
+        self.assertIn("permission_declaration_scope", workflow)
+        self.assertIn("jobs_with_explicit_permissions", workflow)
+        self.assertIn("remediation_suggestions_en", workflow)
+        self.assertIn("remediation_suggestions_zh", workflow)
 
 
 class ConfigAndFilterTest(unittest.TestCase):

@@ -121,6 +121,54 @@ report:
 - `remediation_suggestions_en`
 - `remediation_suggestions_zh`
 
+## 查看器
+
+可直接在浏览器中打开 `viewer.html`，本地解析并查看生成的 JSON 报告。
+
+查看器支持：
+
+- 通过浏览器文件选择器加载 JSON 报告
+- 将仓库级嵌套数据拍平成 workflow 级记录
+- 展示关键汇总卡片
+- 按以下维度筛选：
+  - 仓库名
+  - workflow 名
+  - workflow 路径
+  - 权限声明范围
+  - 是否缺少显式 `permissions`
+  - 是否存在写权限
+  - 是否有未固定 SHA 的第三方 Action
+  - 是否使用 `pull_request_target`
+  - 原因关键词
+  - 修复建议关键词
+- 展示中英文修复建议
+- 导出当前筛选后的 workflow 子集 JSON
+
+推荐加载这些真实报告进行查看：
+
+- `output/fluttercandies-top10/workflow-permission-report.json`
+- `output/fluttercandies-all/workflow-permission-report.json`
+
+### 发布到 GitHub Pages
+
+仓库中提供了 `deploy_pages.sh`，用于把当前工作区里的 `viewer.html` 发布到 `gh-pages` 分支：
+
+```bash
+sh deploy_pages.sh
+```
+
+默认推送到：
+
+```text
+https://github.com/CaiJingLong/-github-workflow-permission-audit.git
+```
+
+也可以手动覆盖远端地址：
+
+```bash
+sh deploy_pages.sh https://github.com/<owner>/<repo>.git
+```
+
 ## 权限结果如何理解
 
 工具会把权限声明范围细化为四类：
