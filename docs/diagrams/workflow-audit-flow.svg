@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1180" viewBox="0 0 1520 1180" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub Workflow Permission Audit Flow</title>
+  <desc id="desc">Flowchart for the GitHub workflow permission audit scanner.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f6f5ef; }
+      .title { font: 700 30px Arial, sans-serif; fill: #182026; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #52606d; }
+      .box { fill: #ffffff; stroke: #244256; stroke-width: 2; rx: 18; ry: 18; }
+      .decision { fill: #fff6de; stroke: #9a6b00; stroke-width: 2; }
+      .note { fill: #eaf4ff; stroke: #30638e; stroke-width: 2; rx: 18; ry: 18; }
+      .term { fill: #dff3e4; stroke: #2f6d4f; stroke-width: 2; rx: 22; ry: 22; }
+      .text { font: 600 17px Arial, sans-serif; fill: #182026; }
+      .small { font: 400 14px Arial, sans-serif; fill: #334e68; }
+      .tiny { font: 400 13px Arial, sans-serif; fill: #486581; }
+      .arrow { stroke: #244256; stroke-width: 2.5; fill: none; marker-end: url(#arrowhead); }
+      .soft-arrow { stroke: #9a6b00; stroke-width: 2.5; fill: none; marker-end: url(#arrowheadGold); }
+      .loop { stroke-dasharray: 7 6; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#244256"/>
+    </marker>
+    <marker id="arrowheadGold" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#9a6b00"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1520" height="1180"/>
+  <text class="title" x="60" y="60">GitHub Workflow Permission Audit</text>
+  <text class="subtitle" x="60" y="92">主流程图：从配置读取，到仓库枚举、workflow 分析、限流重试，再到 Markdown/JSON 报告输出</text>
+
+  <rect class="term" x="640" y="120" width="240" height="60"/>
+  <text class="text" x="760" y="157" text-anchor="middle">开始扫描</text>
+
+  <rect class="box" x="580" y="220" width="360" height="96"/>
+  <text class="text" x="760" y="255" text-anchor="middle">读取 config.yaml</text>
+  <text class="small" x="760" y="282" text-anchor="middle">owners、include/exclude、限流参数、输出路径</text>
+
+  <rect class="box" x="580" y="360" width="360" height="96"/>
+  <text class="text" x="760" y="395" text-anchor="middle">初始化扫描上下文</text>
+  <text class="small" x="760" y="422" text-anchor="middle">统计器、结果容器、gh API 包装器、等待计数器</text>
+
+  <rect class="box" x="110" y="520" width="310" height="110"/>
+  <text class="text" x="265" y="557" text-anchor="middle">按 owner 分页拉仓库列表</text>
+  <text class="small" x="265" y="585" text-anchor="middle">user 或 org 仓库</text>
+  <text class="small" x="265" y="607" text-anchor="middle">per_page=100，尽量减少请求</text>
+
+  <rect class="box" x="485" y="520" width="310" height="110"/>
+  <text class="text" x="640" y="557" text-anchor="middle">过滤扫描目标仓库</text>
+  <text class="small" x="640" y="585" text-anchor="middle">跳过 archived</text>
+  <text class="small" x="640" y="607" text-anchor="middle">应用 include / exclude 模式</text>
+
+  <rect class="box" x="860" y="520" width="310" height="110"/>
+  <text class="text" x="1015" y="557" text-anchor="middle">读取默认分支 workflow 目录</text>
+  <text class="small" x="1015" y="585" text-anchor="middle">只看 .github/workflows</text>
+  <text class="small" x="1015" y="607" text-anchor="middle">不存在则记为无 workflow</text>
+
+  <polygon class="decision" points="1270,520 1400,575 1270,630 1140,575"/>
+  <text class="text" x="1270" y="570" text-anchor="middle">目录存在?</text>
+  <text class="tiny" x="1270" y="592" text-anchor="middle">只处理 yml/yaml</text>
+
+  <rect class="box" x="1085" y="700" width="370" height="122"/>
+  <text class="text" x="1270" y="738" text-anchor="middle">逐个读取 workflow 文件内容</text>
+  <text class="small" x="1270" y="767" text-anchor="middle">本地解析 YAML</text>
+  <text class="small" x="1270" y="789" text-anchor="middle">提取 permissions、triggers、uses、pinning</text>
+
+  <rect class="box" x="635" y="700" width="370" height="122"/>
+  <text class="text" x="820" y="738" text-anchor="middle">生成 workflow 级 finding</text>
+  <text class="small" x="820" y="767" text-anchor="middle">顶层 / job 级 permissions</text>
+  <text class="small" x="820" y="789" text-anchor="middle">missing permissions、write scopes、pull_request_target</text>
+
+  <rect class="box" x="185" y="700" width="370" height="122"/>
+  <text class="text" x="370" y="738" text-anchor="middle">汇总仓库级扫描结果</text>
+  <text class="small" x="370" y="767" text-anchor="middle">成功、失败、warning、无 workflow</text>
+  <text class="small" x="370" y="789" text-anchor="middle">单仓库失败不影响整体继续</text>
+
+  <rect class="box" x="185" y="900" width="410" height="120"/>
+  <text class="text" x="390" y="938" text-anchor="middle">生成 JSON 明细</text>
+  <text class="small" x="390" y="967" text-anchor="middle">结构化保存 owner / repo / workflow / finding / error</text>
+  <text class="small" x="390" y="989" text-anchor="middle">供后续自动化处理或规则扩展</text>
+
+  <rect class="box" x="635" y="900" width="410" height="120"/>
+  <text class="text" x="840" y="938" text-anchor="middle">生成 Markdown 报告</text>
+  <text class="small" x="840" y="967" text-anchor="middle">总体统计、按仓库汇总、每个 workflow 的权限与风险信息</text>
+  <text class="small" x="840" y="989" text-anchor="middle">附失败仓库与错误原因</text>
+
+  <rect class="term" x="1095" y="920" width="350" height="80"/>
+  <text class="text" x="1270" y="957" text-anchor="middle">终端输出摘要并结束</text>
+  <text class="small" x="1270" y="982" text-anchor="middle">仓库数、workflow 数、未声明权限数、写权限数、等待次数</text>
+
+  <rect class="note" x="1110" y="180" width="330" height="250"/>
+  <text class="text" x="1275" y="220" text-anchor="middle">统一 gh API 包装器</text>
+  <text class="small" x="1135" y="255">- 所有请求经由 gh api -i</text>
+  <text class="small" x="1135" y="282">- 读取响应头与响应体</text>
+  <text class="small" x="1135" y="309">- 主限流: 读 X-RateLimit-Remaining / Reset</text>
+  <text class="small" x="1135" y="336">- 二级限流: 指数退避等待</text>
+  <text class="small" x="1135" y="363">- 记录等待次数与总时长</text>
+  <text class="small" x="1135" y="390">- 达到 max_retries 后返回错误，但全局继续</text>
+
+  <path class="arrow" d="M760 180 L760 220"/>
+  <path class="arrow" d="M760 316 L760 360"/>
+  <path class="arrow" d="M580 408 C470 430, 360 470, 265 520"/>
+  <path class="arrow" d="M420 575 L485 575"/>
+  <path class="arrow" d="M795 575 L860 575"/>
+  <path class="arrow" d="M1170 575 L1140 575"/>
+  <path class="soft-arrow" d="M1270 630 L1270 700"/>
+  <path class="soft-arrow loop" d="M1140 575 C1010 640, 905 664, 820 700"/>
+  <text class="tiny" x="1295" y="675">是</text>
+  <text class="tiny" x="1015" y="665">否，记为无 workflow 后继续下一仓库</text>
+
+  <path class="arrow" d="M1085 761 L1005 761"/>
+  <path class="arrow" d="M635 761 L555 761"/>
+  <path class="arrow" d="M370 822 L390 900"/>
+  <path class="arrow" d="M390 822 C480 860, 690 860, 840 900"/>
+  <path class="arrow" d="M1270 822 C1270 865, 1270 890, 1270 920"/>
+  <path class="arrow" d="M595 960 L635 960"/>
+  <path class="arrow" d="M1045 960 L1095 960"/>
+  <path class="arrow loop" d="M185 760 C110 760, 90 630, 110 575"/>
+  <text class="tiny" x="90" y="700">下一仓库 / 下一 owner</text>
+
+  <path class="arrow" d="M1110 430 C1075 470, 1045 488, 1015 520"/>
+  <path class="arrow" d="M1110 430 C980 470, 820 488, 640 520"/>
+  <path class="arrow" d="M1110 430 C835 470, 555 488, 265 520"/>
+</svg>

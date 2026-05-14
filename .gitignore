@@ -1,0 +1,21 @@
+.DS_Store
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Coverage and test artifacts
+.coverage
+htmlcov/
+
+# Local editor settings
+.idea/
+.vscode/
+
+# Generated scan outputs
+output/

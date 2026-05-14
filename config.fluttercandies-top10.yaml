@@ -1,0 +1,30 @@
+owners:
+  - name: "fluttercandies"
+    type: "org"
+
+repo_filters:
+  include:
+    - "wechat_flutter"
+    - "extended_image"
+    - "flutter_wechat_assets_picker"
+    - "flutter_smart_dialog"
+    - "flutter_candies"
+    - "flutter_photo_manager"
+    - "extended_text"
+    - "flutter_image_compress"
+    - "extended_nested_scroll_view"
+    - "flutter_scrollview_observer"
+  exclude: []
+
+scan:
+  include_archived: false
+  max_retries: 5
+  retry_backoff_seconds: 2
+  per_request_delay_seconds: 0.2
+  detect_rate_limit: true
+
+report:
+  output_dir: "output/fluttercandies-top10"
+  markdown_file: "workflow-permission-report.md"
+  markdown_file_zh: "workflow-permission-report.zh.md"
+  json_file: "workflow-permission-report.json"
